@@ -1,0 +1,365 @@
+package onl.tesseract.tesseractVelocity.repository.admin;
+
+import onl.tesseract.tesseractVelocity.Hibernate;
+import onl.tesseract.tesseractVelocity.domain.admin.Ban;
+import onl.tesseract.tesseractVelocity.domain.admin.Mute;
+import onl.tesseract.tesseractVelocity.domain.admin.PlayerInfo;
+import onl.tesseract.tesseractVelocity.domain.admin.Sanctions;
+import onl.tesseract.tesseractVelocity.repository.admin.entity.BanEntity;
+import onl.tesseract.tesseractVelocity.repository.admin.entity.KickEntity;
+import onl.tesseract.tesseractVelocity.repository.admin.entity.MuteEntity;
+import onl.tesseract.tesseractVelocity.repository.admin.entity.PlayerEntity;
+import org.hibernate.query.Query;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import onl.tesseract.tesseractVelocity.utils.StringUtil;
+
+import static onl.tesseract.tesseractVelocity.utils.UUIDUtil.uuidToString;
+
+public final class AdminRepository {
+
+    public static final String GLOBAL_SERVER = "(global)";
+
+    public AdminRepository() {
+    }
+
+    public Mute getActiveMute(UUID uuid, String ip, String server) {
+        return Hibernate.inTransaction(session -> {
+            Query<MuteEntity> query;
+            if (uuid != null) {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE uuid = :uuid AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
+                        MuteEntity.class
+                );
+                query.setParameter("uuid", uuidToString(uuid));
+                query.setParameter("server", server != null ? server : GLOBAL_SERVER);
+            } else if (ip != null) {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE muteIp = :ip AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
+                        MuteEntity.class
+                );
+                query.setParameter("ip", ip);
+                query.setParameter("server", server != null ? server : GLOBAL_SERVER);
+            } else {
+                return null;
+            }
+
+            for (MuteEntity entity : query.getResultList()) {
+                Mute model = entity.toModel();
+                if (model != null && model.isActive()) {
+                    return entity.toModel();
+                }
+            }
+            return null;
+        });
+    }
+
+    public boolean updateMute(Mute mute) {
+        try {
+            return Hibernate.inTransaction(session -> {
+                MuteEntity entity = MuteEntity.fromModel(mute);
+                if (entity.getId() != null) {
+                    session.merge(entity);
+                    return true;
+                } else {
+                    return false;
+                }
+            });
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<Ban> listActiveBans(String server) {
+        return Hibernate.inTransaction(session -> {
+            Query<BanEntity> query;
+            if (server == null) {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE state = true",
+                        BanEntity.class
+                );
+            } else {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE state = true AND (server = :server OR server = '" + GLOBAL_SERVER + "')",
+                        BanEntity.class
+                );
+                query.setParameter("server", server);
+            }
+            return query.list().stream()
+                    .map(BanEntity::toModel)
+                    .filter(Objects::nonNull)
+                    .filter(Ban::isActive)
+                    .toList();
+        });
+    }
+
+    public List<Mute> listActiveMutes(String server) {
+        return Hibernate.inTransaction(session -> {
+            Query<MuteEntity> query;
+            if (server == null) {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE muteState = true",
+                        MuteEntity.class
+                );
+            } else {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE muteState = true AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "')",
+                        MuteEntity.class
+                );
+                query.setParameter("server", server);
+            }
+            return query.list().stream()
+                    .map(MuteEntity::toModel)
+                    .filter(Objects::nonNull)
+                    .filter(Mute::isActive)
+                    .toList();
+        });
+    }
+
+    public boolean insertKick(UUID uuid, String staff, String reason, String server) {
+        try {
+            Hibernate.inTransactionVoid(session -> {
+                KickEntity entity = new KickEntity(
+                        null,
+                        uuidToString(uuid),
+                        staff,
+                        reason,
+                        server,
+                        Instant.now()
+                );
+                session.persist(entity);
+            });
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<Ban> findBansByUuidOrIp(UUID uuid, String ip) {
+        return Hibernate.inTransaction(session -> {
+            Query<BanEntity> query;
+            if (uuid != null) {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE uuid = :uuid",
+                        BanEntity.class
+                );
+                query.setParameter("uuid", uuidToString(uuid));
+            } else if (ip != null) {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE ip = :ip",
+                        BanEntity.class
+                );
+                query.setParameter("ip", ip);
+            } else {
+                return Collections.<Ban>emptyList();
+            }
+            return query.list().stream()
+                    .map(BanEntity::toModel)
+                    .filter(Objects::nonNull)
+                    .toList();
+        });
+    }
+
+    public List<Mute> findMutesByUuidOrIp(UUID uuid, String ip) {
+        return Hibernate.inTransaction(session -> {
+            Query<MuteEntity> query;
+            if (uuid != null) {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE uuid = :uuid",
+                        MuteEntity.class
+                );
+                query.setParameter("uuid", uuidToString(uuid));
+            } else if (ip != null) {
+                query = session.createQuery(
+                        "FROM MuteEntity WHERE muteIp = :ip",
+                        MuteEntity.class
+                );
+                query.setParameter("ip", ip);
+            } else {
+                return Collections.<Mute>emptyList();
+            }
+            return query.list().stream()
+                    .map(MuteEntity::toModel)
+                    .filter(Objects::nonNull)
+                    .toList();
+        });
+    }
+
+    public Ban getActiveBan(UUID uuid, String ip, String server) {
+        return Hibernate.inTransaction(session -> {
+            Query<BanEntity> query;
+            if (uuid != null) {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE uuid = :uuid AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
+                        BanEntity.class
+                );
+                query.setParameter("uuid", uuidToString(uuid));
+                query.setParameter("server", server);
+            } else if (ip != null) {
+                query = session.createQuery(
+                        "FROM BanEntity WHERE ip = :ip AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
+                        BanEntity.class
+                );
+                query.setParameter("ip", ip);
+                query.setParameter("server", server);
+            } else {
+                return null;
+            }
+
+            for (BanEntity entity : query.getResultList()) {
+                Ban model = entity.toModel();
+                if (model != null && model.isActive()) {
+                    return entity.toModel();
+                }
+            }
+            return null;
+        });
+    }
+
+    public boolean insertBan(Ban ban) {
+        try {
+            Hibernate.inTransactionVoid(session -> session.persist(BanEntity.fromModel(ban)));
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateBan(Ban ban) {
+        try {
+            return Hibernate.inTransaction(session -> {
+                BanEntity entity = BanEntity.fromModel(ban);
+                if (entity.getId() != null) {
+                    session.merge(entity);
+                    return true;
+                } else {
+                    return false;
+                }
+            });
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public PlayerInfo findPlayerByName(String name) {
+        return Hibernate.inTransaction(session -> {
+            PlayerEntity entity = session.createQuery(
+                    "FROM PlayerEntity WHERE batPlayer = :name",
+                    PlayerEntity.class
+            ).setParameter("name", name).uniqueResult();
+            // Comportement identique à la version Kotlin : NullPointerException si aucun joueur ne correspond.
+            return entity.toModel();
+        });
+    }
+
+    public List<PlayerInfo> findPlayersByIp(String ip) {
+        return Hibernate.inTransaction(session -> session.createQuery(
+                "FROM PlayerEntity WHERE lastip = :ip",
+                PlayerEntity.class
+        ).setParameter("ip", ip).list().stream().map(PlayerEntity::toModel).toList());
+    }
+
+    public boolean isPlayerMuted(UUID uuid) {
+        return Hibernate.inTransaction(session -> session.createQuery(
+                "FROM MuteEntity WHERE uuid = :uuid AND muteState = true",
+                MuteEntity.class
+        ).setParameter("uuid", uuidToString(uuid)).uniqueResult() != null);
+    }
+
+    public Sanctions countTotalSanctions(UUID uuid) {
+        return Hibernate.inTransaction(session -> {
+            Long bans = session.createQuery(
+                    "SELECT COUNT(*) FROM BanEntity WHERE uuid = :uuid",
+                    long.class
+            ).setParameter("uuid", uuidToString(uuid)).uniqueResult();
+
+            Long mutes = session.createQuery(
+                    "SELECT COUNT(*) FROM MuteEntity WHERE uuid = :uuid",
+                    long.class
+            ).setParameter("uuid", uuidToString(uuid)).uniqueResult();
+
+            Long kicks = session.createQuery(
+                    "SELECT COUNT(*) FROM KickEntity WHERE uuid = :uuid",
+                    long.class
+            ).setParameter("uuid", uuidToString(uuid)).uniqueResult();
+
+            return new Sanctions(toInt(bans), toInt(mutes), toInt(kicks));
+        });
+    }
+
+    public Sanctions countSanctionsForIp(String ip) {
+        return Hibernate.inTransaction(session -> {
+            Long bans = session.createQuery(
+                    "SELECT COUNT(*) FROM BanEntity WHERE ip = :ip AND state = true",
+                    long.class
+            ).setParameter("ip", ip).uniqueResult();
+
+            Long mutes = session.createQuery(
+                    "SELECT COUNT(*) FROM MuteEntity WHERE muteIp = :ip AND muteState = true",
+                    long.class
+            ).setParameter("ip", ip).uniqueResult();
+
+            Long kicks = session.createQuery(
+                    "SELECT COUNT(*) FROM KickEntity WHERE uuid IN " +
+                            "(SELECT uuid FROM PlayerEntity WHERE lastip = :ip)",
+                    long.class
+            ).setParameter("ip", ip).uniqueResult();
+
+            return new Sanctions(toInt(bans), toInt(mutes), toInt(kicks));
+        });
+    }
+
+    private static int toInt(Long value) {
+        return value != null ? value.intValue() : 0;
+    }
+
+    public boolean insertMute(Mute mute) {
+        try {
+            Hibernate.inTransactionVoid(session -> session.persist(MuteEntity.fromModel(mute)));
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void updatePlayer(PlayerEntity playerEntity) {
+        Hibernate.inTransaction(session -> session.merge(playerEntity));
+    }
+
+    public PlayerEntity findPlayerByUuid(UUID uuid) {
+        return Hibernate.inTransaction(session -> session.find(PlayerEntity.class, uuidToString(uuid)));
+    }
+
+    public List<PlayerInfo> getAllPlayers() {
+        return getAllPlayers(null);
+    }
+
+    public List<PlayerInfo> getAllPlayers(String prefix) {
+        return Hibernate.inTransaction(session -> {
+            Query<PlayerEntity> query;
+            if (StringUtil.isNullOrBlank(prefix)) {
+                query = session.createQuery(
+                        "SELECT p FROM PlayerEntity p",
+                        PlayerEntity.class
+                );
+            } else {
+                query = session.createQuery(
+                        "SELECT p FROM PlayerEntity p WHERE LOWER(p.batPlayer) LIKE :prefix",
+                        PlayerEntity.class
+                ).setParameter("prefix", prefix.toLowerCase(java.util.Locale.ROOT) + "%");
+            }
+
+            return query.getResultList().stream().map(PlayerEntity::toModel).toList();
+        });
+    }
+}
