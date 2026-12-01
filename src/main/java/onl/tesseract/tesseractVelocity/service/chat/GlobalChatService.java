@@ -7,11 +7,12 @@ import net.kyori.adventure.text.format.TextDecoration;
 import onl.tesseract.tesseractVelocity.TesseractVelocity;
 import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
-import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class GlobalChatService {
     private final TesseractVelocity plugin;
-    private final HashSet<PlayerId> enabledGlobalChats = new HashSet<>();
+    private final Set<PlayerId> enabledGlobalChats = ConcurrentHashMap.newKeySet();
 
     public GlobalChatService(TesseractVelocity plugin) {
         this.plugin = plugin;
@@ -52,11 +53,12 @@ public final class GlobalChatService {
     }
 
     public boolean toggleGlobalChat(Player player) {
-        if (enabledGlobalChats.contains(PlayerId.of(player.getUniqueId()))) {
-            enabledGlobalChats.remove(PlayerId.of(player.getUniqueId()));
+        PlayerId id = PlayerId.of(player.getUniqueId());
+        if (enabledGlobalChats.remove(id)) {
             return false;
         }
-        return enabledGlobalChats.add(PlayerId.of(player.getUniqueId()));
+        enabledGlobalChats.add(id);
+        return true;
     }
 
     public boolean isGlobalChatToggled(Player player) {

@@ -14,7 +14,7 @@ import onl.tesseract.tesseractVelocity.TesseractVelocity;
 import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
 import java.time.Duration;
-import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Optional;
 import java.util.Set;
 
@@ -22,7 +22,7 @@ public final class ServerCommands {
     private final ProxyServer proxy;
     private final TesseractVelocity plugin;
 
-    private final Set<PlayerId> teleporting = new HashSet<>();
+    private final Set<PlayerId> teleporting = ConcurrentHashMap.newKeySet();
 
     public ServerCommands(ProxyServer proxy, TesseractVelocity plugin) {
         this.proxy = proxy;
@@ -51,13 +51,12 @@ public final class ServerCommands {
                         return Command.SINGLE_SUCCESS;
                     }
 
-                    if (teleporting.contains(PlayerId.of(src.getUniqueId()))) {
+                    if (!teleporting.add(PlayerId.of(src.getUniqueId()))) {
                         src.sendMessage(Component.text("Téléportation déjà en cours vers " + name, NamedTextColor.RED));
                         return Command.SINGLE_SUCCESS;
                     }
 
                     src.sendMessage(Component.text("Téléportation vers " + name + "...", NamedTextColor.GOLD));
-                    teleporting.add(PlayerId.of(src.getUniqueId()));
 
                     proxy.getScheduler().buildTask(plugin, (Runnable) () -> {
                         Optional<RegisteredServer> reg = proxy.getServer(name);

@@ -18,10 +18,10 @@ import onl.tesseract.tesseractVelocity.repository.admin.entity.PlayerEntity;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 public final class AdminService {
@@ -29,7 +29,7 @@ public final class AdminService {
     private final AdminRepository adminRepository;
     private final ProxyServer server;
 
-    private final Map<String, CachedMute> cachedMutes = new LinkedHashMap<>();
+    private final Map<String, CachedMute> cachedMutes = new ConcurrentHashMap<>();
 
     public AdminService(AdminRepository adminRepository, ProxyServer server) {
         this.adminRepository = adminRepository;
