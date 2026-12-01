@@ -21,7 +21,7 @@ public final class PlayerEntity {
     private String batPlayer = "";
 
     @Id
-    @Column(name = "uuid", nullable = false, length = 32)
+    @Column(name = "uuid", nullable = false, length = 36)
     private String uuid = "";
 
     @Column(name = "lastip", nullable = false, length = 50)
@@ -50,7 +50,7 @@ public final class PlayerEntity {
     }
 
     public static PlayerEntity fromModel(PlayerInfo info) {
-        return new PlayerEntity(info.getName(), info.getPlayerId().compact(), info.getLastIp(), info.getFirstJoin(),
+        return new PlayerEntity(info.getName(), info.getPlayerId().toString(), info.getLastIp(), info.getFirstJoin(),
                 info.getLastSeen());
     }
 

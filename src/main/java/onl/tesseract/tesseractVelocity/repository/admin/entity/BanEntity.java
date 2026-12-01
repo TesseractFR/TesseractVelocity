@@ -97,7 +97,7 @@ public final class BanEntity {
     public static BanEntity fromModel(Ban ban) {
         return new BanEntity(
                 ban.getId(),
-                ban.getPlayerId() != null ? ban.getPlayerId().compact() : null,
+                ban.getPlayerId() != null ? ban.getPlayerId().toString() : null,
                 ban.getIp(),
                 ban.getStaff(),
                 ban.getReason(),
