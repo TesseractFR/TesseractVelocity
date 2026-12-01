@@ -7,7 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import onl.tesseract.tesseractVelocity.domain.admin.Ban;
-import onl.tesseract.tesseractVelocity.utils.UUIDUtil;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 
@@ -81,7 +81,7 @@ public final class BanEntity {
     public Ban toModel() {
         return new Ban(
                 id,
-                uuid != null ? UUIDUtil.fromStringOrFix(uuid) : null,
+                uuid != null ? PlayerId.parse(uuid) : null,
                 ip,
                 staff,
                 reason,
@@ -97,7 +97,7 @@ public final class BanEntity {
     public static BanEntity fromModel(Ban ban) {
         return new BanEntity(
                 ban.getId(),
-                ban.getUuid() != null ? UUIDUtil.uuidToString(ban.getUuid()) : null,
+                ban.getPlayerId() != null ? ban.getPlayerId().compact() : null,
                 ban.getIp(),
                 ban.getStaff(),
                 ban.getReason(),

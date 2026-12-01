@@ -11,18 +11,18 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import onl.tesseract.tesseractVelocity.TesseractVelocity;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 public final class ServerCommands {
     private final ProxyServer proxy;
     private final TesseractVelocity plugin;
 
-    private final Set<UUID> teleporting = new HashSet<>();
+    private final Set<PlayerId> teleporting = new HashSet<>();
 
     public ServerCommands(ProxyServer proxy, TesseractVelocity plugin) {
         this.proxy = proxy;
@@ -51,20 +51,20 @@ public final class ServerCommands {
                         return Command.SINGLE_SUCCESS;
                     }
 
-                    if (teleporting.contains(src.getUniqueId())) {
+                    if (teleporting.contains(PlayerId.of(src.getUniqueId()))) {
                         src.sendMessage(Component.text("Téléportation déjà en cours vers " + name, NamedTextColor.RED));
                         return Command.SINGLE_SUCCESS;
                     }
 
                     src.sendMessage(Component.text("Téléportation vers " + name + "...", NamedTextColor.GOLD));
-                    teleporting.add(src.getUniqueId());
+                    teleporting.add(PlayerId.of(src.getUniqueId()));
 
                     proxy.getScheduler().buildTask(plugin, (Runnable) () -> {
                         Optional<RegisteredServer> reg = proxy.getServer(name);
                         if (reg.isPresent()) {
                             src.createConnectionRequest(reg.get()).connect();
                         }
-                        teleporting.remove(src.getUniqueId());
+                        teleporting.remove(PlayerId.of(src.getUniqueId()));
                     }).delay(Duration.ofMillis(10)).schedule();
 
                     return Command.SINGLE_SUCCESS;

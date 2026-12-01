@@ -1,13 +1,13 @@
 package onl.tesseract.tesseractVelocity.repository.vote;
 
 import onl.tesseract.tesseractVelocity.Hibernate;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.repository.vote.entity.VoteBufferEntity;
 import onl.tesseract.tesseractVelocity.repository.vote.entity.VoteEntity;
 import onl.tesseract.tesseractVelocity.repository.vote.entity.VotePointEntity;
 import onl.tesseract.tesseractVelocity.repository.vote.entity.VoteSiteEntity;
 
 import java.util.List;
-import java.util.UUID;
 
 public final class VoteRepository {
     public List<VoteBufferEntity> getPlayerBuffer(String playerName) {
@@ -17,20 +17,20 @@ public final class VoteRepository {
                         .list());
     }
 
-    public List<VoteEntity> getPlayerVotes(UUID playerUuid) {
+    public List<VoteEntity> getPlayerVotes(PlayerId playerId) {
         return Hibernate.inTransaction(session ->
                 session.createQuery("FROM VoteEntity WHERE playerUuid = :playerUuid", VoteEntity.class)
-                        .setParameter("playerUuid", playerUuid)
+                        .setParameter("playerUuid", playerId.value())
                         .list());
     }
 
-    public List<VoteEntity> getPlayerLastVotes(UUID playerUuid) {
+    public List<VoteEntity> getPlayerLastVotes(PlayerId playerId) {
         return Hibernate.inTransaction(session ->
                 session.createQuery(
                                 "SELECT v FROM VoteEntity v JOIN FETCH v.service WHERE v.playerUuid = :playerUuid AND v.date = (" +
                                         "SELECT MAX(v2.date) FROM VoteEntity v2 WHERE v2.playerUuid = v.playerUuid AND v2.service = v.service" +
                                         ")", VoteEntity.class)
-                        .setParameter("playerUuid", playerUuid)
+                        .setParameter("playerUuid", playerId.value())
                         .list());
     }
 
@@ -46,11 +46,11 @@ public final class VoteRepository {
         });
     }
 
-    public void addPoint(UUID playerUUID) {
+    public void addPoint(PlayerId playerId) {
         Hibernate.inTransaction(session ->
                 session.createNativeQuery("INSERT INTO t_vote_points (player_uuid, amount) VALUES (:playerUuid, 1) " +
                                 "ON DUPLICATE KEY UPDATE amount = amount + 1", VotePointEntity.class)
-                        .setParameter("playerUuid", playerUUID.toString())
+                        .setParameter("playerUuid", playerId.toString())
                         .executeUpdate());
     }
 

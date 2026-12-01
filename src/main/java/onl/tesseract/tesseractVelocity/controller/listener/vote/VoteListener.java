@@ -8,6 +8,7 @@ import com.vexsoftware.votifier.velocity.event.VotifierEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import onl.tesseract.tesseractVelocity.TesseractVelocity;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.service.vote.VoteService;
 
 import java.time.Instant;
@@ -46,8 +47,8 @@ public final class VoteListener {
         Player player = playerOpt.get();
         System.out.println("Adding 1 vote key to player " + vote.getUsername());
         voteService.registerVote(
-                new onl.tesseract.tesseractVelocity.domain.vote.Vote(player.getUniqueId(), Instant.now(), voteService.getVoteService(vote.getServiceName())));
-        voteService.addPoint(player.getUniqueId());
+                new onl.tesseract.tesseractVelocity.domain.vote.Vote(PlayerId.of(player.getUniqueId()), Instant.now(), voteService.getVoteService(vote.getServiceName())));
+        voteService.addPoint(PlayerId.of(player.getUniqueId()));
         sendMessage(player, 1);
     }
 

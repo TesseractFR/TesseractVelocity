@@ -5,13 +5,13 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 public final class GlobalChatManager {
-    private static final Set<UUID> enabledGlobalChats = new HashSet<>();
+    private static final Set<PlayerId> enabledGlobalChats = new HashSet<>();
 
     private static final Component PREFIX = Component.text("[", NamedTextColor.DARK_PURPLE)
             .append(Component.text("Global", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD))
@@ -22,7 +22,7 @@ public final class GlobalChatManager {
     }
 
     public static boolean toggleGlobalChat(Player player) {
-        UUID id = player.getUniqueId();
+        PlayerId id = PlayerId.of(player.getUniqueId());
         if (enabledGlobalChats.contains(id)) {
             enabledGlobalChats.remove(id);
             return false;
@@ -33,7 +33,7 @@ public final class GlobalChatManager {
     }
 
     public static boolean isGlobalChatToggled(Player player) {
-        return enabledGlobalChats.contains(player.getUniqueId());
+        return enabledGlobalChats.contains(PlayerId.of(player.getUniqueId()));
     }
 
     public static void sendGlobalMessage(ProxyServer server, Player from, String message) {

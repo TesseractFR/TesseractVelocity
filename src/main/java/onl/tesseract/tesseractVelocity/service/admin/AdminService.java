@@ -11,6 +11,7 @@ import onl.tesseract.tesseractVelocity.domain.admin.Mute;
 import onl.tesseract.tesseractVelocity.domain.admin.PlayerInfo;
 import onl.tesseract.tesseractVelocity.domain.admin.Sanctions;
 import onl.tesseract.tesseractVelocity.domain.admin.cache.CachedMute;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.repository.admin.AdminRepository;
 import onl.tesseract.tesseractVelocity.repository.admin.entity.PlayerEntity;
 
@@ -21,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 public final class AdminService {
@@ -55,29 +55,29 @@ public final class AdminService {
 
     public Mute getActiveMute(Player player, String server) {
         String ip = ((InetSocketAddress) player.getRemoteAddress()).getAddress().getHostAddress();
-        return getActiveMute(player.getUniqueId(), ip, server);
+        return getActiveMute(PlayerId.of(player.getUniqueId()), ip, server);
     }
 
-    public Mute getActiveMute(UUID playeruuid, String ip, String server) {
-        String key = playeruuid != null ? playeruuid.toString() : Objects.requireNonNull(ip);
+    public Mute getActiveMute(PlayerId playerId, String ip, String server) {
+        String key = playerId != null ? playerId.toString() : Objects.requireNonNull(ip);
         CachedMute cachedMute = cachedMutes.get(key);
         if (cachedMute != null && cachedMute.isValid()) return cachedMute.mute();
-        Mute mute = adminRepository.getActiveMute(playeruuid, ip, server);
+        Mute mute = adminRepository.getActiveMute(playerId, ip, server);
         cachedMutes.put(key, new CachedMute(Instant.now().plusSeconds(60 * 60), mute));
         return mute;
     }
 
     public Ban getActiveBan(Player player, String server) {
         String ip = ((InetSocketAddress) player.getRemoteAddress()).getAddress().getHostAddress();
-        return getActiveBan(player.getUniqueId(), ip, server);
+        return getActiveBan(PlayerId.of(player.getUniqueId()), ip, server);
     }
 
-    public Ban getActiveBan(UUID playeruuid, String ip, String server) {
-        return adminRepository.getActiveBan(playeruuid, ip, server);
+    public Ban getActiveBan(PlayerId playerId, String ip, String server) {
+        return adminRepository.getActiveBan(playerId, ip, server);
     }
 
-    private static UUID uuidOf(BanTarget target) {
-        return target instanceof BanTarget.Player p ? p.playerUUID() : null;
+    private static PlayerId playerIdOf(BanTarget target) {
+        return target instanceof BanTarget.Player p ? p.playerId() : null;
     }
 
     private static String ipOf(BanTarget target) {
@@ -88,8 +88,8 @@ public final class AdminService {
         return staff != null ? staff : "Console";
     }
 
-    private static String who(UUID playerUUID, String ip) {
-        return playerUUID != null ? playerUUID.toString() : (ip != null ? ip : "?");
+    private static String who(PlayerId playerId, String ip) {
+        return playerId != null ? playerId.toString() : (ip != null ? ip : "?");
     }
 
     public boolean mute(
@@ -99,15 +99,15 @@ public final class AdminService {
             Duration duration,
             String staff
     ) {
-        UUID playerUUID = uuidOf(target);
+        PlayerId playerId = playerIdOf(target);
         String ip = ipOf(target);
 
         // Vérifier si le joueur est déjà muté
-        if (playerUUID != null && adminRepository.isPlayerMuted(playerUUID)) return false;
+        if (playerId != null && adminRepository.isPlayerMuted(playerId)) return false;
 
         Mute mute = new Mute(
                 null,
-                playerUUID != null ? playerUUID.toString() : null,
+                playerId,
                 ip,
                 orConsole(staff),
                 reason,
@@ -123,7 +123,7 @@ public final class AdminService {
         if (ok) {
             String scope = server == null ? "global" : "serveur " + server;
             String temp = duration != null ? " temporaire (" + formatDuration(duration) + ")" : "";
-            String who = who(playerUUID, ip);
+            String who = who(playerId, ip);
             notifyStaff(Component.text("§d[STAFF] §fMute" + temp + " §7| §b" + who + " §7| §f" + scope + " §7| Raison: §f" + reason + " §7| Par: §f" + orConsole(staff)));
         }
         cachedMutes.clear();
@@ -137,13 +137,13 @@ public final class AdminService {
             Duration duration,
             String staff
     ) {
-        UUID playerUUID = uuidOf(target);
+        PlayerId playerId = playerIdOf(target);
         String ip = ipOf(target);
-        if (adminRepository.getActiveBan(playerUUID, ip, server) != null) return false;
+        if (adminRepository.getActiveBan(playerId, ip, server) != null) return false;
 
         Ban ban = new Ban(
                 null,
-                playerUUID,
+                playerId,
                 ip,
                 orConsole(staff), // Ou tu passes un staff dynamique (CommandSource.name ?)
                 reason,
@@ -164,13 +164,13 @@ public final class AdminService {
 
             switch (target) {
                 // Si c'est un joueur spécifique qui est banni
-                case BanTarget.Player p -> this.server.getPlayer(p.playerUUID()).ifPresent(it -> it.disconnect(banMessage));
+                case BanTarget.Player p -> this.server.getPlayer(p.playerId().value()).ifPresent(it -> it.disconnect(banMessage));
                 // Si c'est une IP qui est bannie : kick tous les joueurs connectés avec cette IP
                 case BanTarget.Ip i -> kickAllPlayersWithIp(ip, banMessage, server);
             }
             String scope = server == null ? "global" : "serveur " + server;
             String temp = duration != null ? " temporaire (" + formatDuration(duration) + ")" : "";
-            String who = who(playerUUID, ip);
+            String who = who(playerId, ip);
             notifyStaff(Component.text("§d[STAFF] §fBan" + temp + " §7| §b" + who + " §7| §f" + scope + " §7| Raison: §f" + reason + " §7| Par: §f" + orConsole(staff)));
         }
 
@@ -183,10 +183,10 @@ public final class AdminService {
             String server,
             String staff
     ) {
-        UUID playerUUID = uuidOf(target);
+        PlayerId playerId = playerIdOf(target);
         String ip = ipOf(target);
 
-        Ban activeBan = adminRepository.getActiveBan(playerUUID, ip, server);
+        Ban activeBan = adminRepository.getActiveBan(playerId, ip, server);
         if (activeBan == null) return false;
 
         activeBan.setState(false);
@@ -197,7 +197,7 @@ public final class AdminService {
         boolean ok = adminRepository.updateBan(activeBan);
         if (ok) {
             String scope = server == null ? "global" : "serveur " + server;
-            String who = who(playerUUID, ip);
+            String who = who(playerId, ip);
             notifyStaff(Component.text("§d[STAFF] §aUnban §7| §b" + who + " §7| §f" + scope + " §7| Raison: §f" + (reason != null ? reason : "-") + " §7| Par: §f" + orConsole(staff)));
         }
         return ok;
@@ -207,12 +207,12 @@ public final class AdminService {
         return adminRepository.findPlayerByName(playerName);
     }
 
-    public boolean isMuted(UUID playerUUID) {
-        return adminRepository.isPlayerMuted(playerUUID);
+    public boolean isMuted(PlayerId playerId) {
+        return adminRepository.isPlayerMuted(playerId);
     }
 
-    public Sanctions countTotalSanctions(UUID playerUUID) {
-        return adminRepository.countTotalSanctions(playerUUID);
+    public Sanctions countTotalSanctions(PlayerId playerId) {
+        return adminRepository.countTotalSanctions(playerId);
     }
 
     public Sanctions countActiveSanctionsByIp(String ipAddress) {
@@ -224,9 +224,9 @@ public final class AdminService {
     }
 
     public boolean unmute(BanTarget target, String reason, String server, String staff) {
-        UUID playerUUID = uuidOf(target);
+        PlayerId playerId = playerIdOf(target);
         String ip = ipOf(target);
-        Mute activeMute = adminRepository.getActiveMute(playerUUID, ip, server);
+        Mute activeMute = adminRepository.getActiveMute(playerId, ip, server);
         if (activeMute == null) return false;
         activeMute.setMuteState(false);
         activeMute.setMuteUnmutereason(reason);
@@ -235,7 +235,7 @@ public final class AdminService {
         boolean ok = adminRepository.updateMute(activeMute);
         if (ok) {
             String scope = server == null ? "global" : "serveur " + server;
-            String who = who(playerUUID, ip);
+            String who = who(playerId, ip);
             notifyStaff(Component.text("§d[STAFF] §aUnmute §7| §b" + who + " §7| §f" + scope + " §7| Raison: §f" + (reason != null ? reason : "-") + " §7| Par: §f" + orConsole(staff)));
         }
         return ok;
@@ -249,9 +249,9 @@ public final class AdminService {
         return adminRepository.listActiveMutes(server);
     }
 
-    public History getHistory(UUID uuid, String ip) {
-        List<Ban> bans = adminRepository.findBansByUuidOrIp(uuid, ip);
-        List<Mute> mutes = adminRepository.findMutesByUuidOrIp(uuid, ip);
+    public History getHistory(PlayerId playerId, String ip) {
+        List<Ban> bans = adminRepository.findBansByPlayerIdOrIp(playerId, ip);
+        List<Mute> mutes = adminRepository.findMutesByPlayerIdOrIp(playerId, ip);
         return new History(bans, mutes);
     }
 
@@ -259,12 +259,12 @@ public final class AdminService {
         String kickServer = server != null ? server : "(global)";
         return switch (target) {
             case BanTarget.Player p -> {
-                UUID uuid = p.playerUUID();
-                boolean ok = adminRepository.insertKick(uuid, orConsole(staff), reason, kickServer);
+                PlayerId playerId = p.playerId();
+                boolean ok = adminRepository.insertKick(playerId, orConsole(staff), reason, kickServer);
                 if (ok) {
-                    this.server.getPlayer(p.playerUUID()).ifPresent(it -> {
+                    this.server.getPlayer(playerId.value()).ifPresent(it -> {
                         it.disconnect(Component.text("§cExpulsé: " + (reason != null ? reason : "Aucune raison")));
-                        notifyStaff(Component.text("§d[STAFF] §eKick §7| §b" + uuid + " §7| §f" + kickServer + " §7| Raison: §f" + (reason != null ? reason : "-") + " §7| Par: §f" + orConsole(staff)));
+                        notifyStaff(Component.text("§d[STAFF] §eKick §7| §b" + playerId + " §7| §f" + kickServer + " §7| Raison: §f" + (reason != null ? reason : "-") + " §7| Par: §f" + orConsole(staff)));
                     });
                 }
                 yield ok;
@@ -286,7 +286,7 @@ public final class AdminService {
                 }
                 boolean any = false;
                 for (Player p : players) {
-                    boolean ok = adminRepository.insertKick(p.getUniqueId(), orConsole(staff), reason, kickServer);
+                    boolean ok = adminRepository.insertKick(PlayerId.of(p.getUniqueId()), orConsole(staff), reason, kickServer);
                     if (ok) {
                         p.disconnect(Component.text("§cExpulsé: " + (reason != null ? reason : "Aucune raison")));
                         any = true;
@@ -329,8 +329,8 @@ public final class AdminService {
         return duration.getSeconds() + " secondes";
     }
 
-    public PlayerInfo getPlayerInfo(UUID uuid) {
-        PlayerEntity entity = adminRepository.findPlayerByUuid(uuid);
+    public PlayerInfo getPlayerInfo(PlayerId playerId) {
+        PlayerEntity entity = adminRepository.findPlayerById(playerId);
         return entity != null ? entity.toModel() : null;
     }
 

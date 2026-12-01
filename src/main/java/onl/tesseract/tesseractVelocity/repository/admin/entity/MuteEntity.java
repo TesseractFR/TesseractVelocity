@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import onl.tesseract.tesseractVelocity.domain.admin.Mute;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 
@@ -81,7 +82,7 @@ public final class MuteEntity {
     public Mute toModel() {
         return new Mute(
                 id,
-                uuid,
+                uuid != null ? PlayerId.parse(uuid) : null,
                 muteIp,
                 muteStaff,
                 muteReason,
@@ -98,7 +99,8 @@ public final class MuteEntity {
     public static MuteEntity fromModel(Mute mute) {
         return new MuteEntity(
                 mute.getId(),
-                mute.getUuid(),
+                // Format historique des mutes : UUID avec tirets.
+                mute.getPlayerId() != null ? mute.getPlayerId().toString() : null,
                 mute.getMuteIp(),
                 mute.getMuteStaff(),
                 mute.getMuteReason(),

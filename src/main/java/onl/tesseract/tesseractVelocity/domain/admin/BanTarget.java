@@ -1,13 +1,13 @@
 package onl.tesseract.tesseractVelocity.domain.admin;
 
-import java.util.UUID;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
 public sealed interface BanTarget permits BanTarget.Player, BanTarget.Ip {
 
-    record Player(UUID playerUUID) implements BanTarget {
+    record Player(PlayerId playerId) implements BanTarget {
         @Override
         public String toString() {
-            return playerUUID.toString();
+            return playerId.toString();
         }
     }
 

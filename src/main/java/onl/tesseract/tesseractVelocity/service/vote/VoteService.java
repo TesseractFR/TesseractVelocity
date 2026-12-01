@@ -1,6 +1,7 @@
 package onl.tesseract.tesseractVelocity.service.vote;
 
 import com.velocitypowered.api.proxy.Player;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.domain.vote.Vote;
 import onl.tesseract.tesseractVelocity.domain.vote.VoteBuffer;
 import onl.tesseract.tesseractVelocity.domain.vote.VoteSite;
@@ -11,7 +12,6 @@ import onl.tesseract.tesseractVelocity.repository.vote.entity.VoteEntity;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 public final class VoteService {
     private final VoteRepository voteRepository;
@@ -22,7 +22,7 @@ public final class VoteService {
 
     public int getCanVoteNumber(Player player) {
         int availableSite = 0;
-        for (VoteEntity it : voteRepository.getPlayerLastVotes(player.getUniqueId())) {
+        for (VoteEntity it : voteRepository.getPlayerLastVotes(PlayerId.of(player.getUniqueId()))) {
             VoteSite voteSite = it.getService().toDomain();
             if (!Duration.between(it.getDate().plusSeconds(voteSite.delayMinutes() * 60L), Instant.now()).isNegative()) {
                 availableSite++;
@@ -33,9 +33,10 @@ public final class VoteService {
 
     public int consumeVoteBuffer(Player player) {
         List<VoteBufferEntity> buffer = voteRepository.getPlayerBuffer(player.getUsername());
+        PlayerId playerId = PlayerId.of(player.getUniqueId());
         for (VoteBufferEntity entry : buffer) {
-            registerVote(new Vote(player.getUniqueId(), entry.getDate(), entry.getServiceName().toDomain()));
-            addPoint(player.getUniqueId());
+            registerVote(new Vote(playerId, entry.getDate(), entry.getServiceName().toDomain()));
+            addPoint(playerId);
         }
         clearBuffer(player.getUsername());
         return buffer.size();
@@ -49,8 +50,8 @@ public final class VoteService {
         voteRepository.clearBuffer(playerName);
     }
 
-    public void addPoint(UUID playerUUID) {
-        voteRepository.addPoint(playerUUID);
+    public void addPoint(PlayerId playerId) {
+        voteRepository.addPoint(playerId);
     }
 
     public void registerBufferVote(String username, String serviceName) {

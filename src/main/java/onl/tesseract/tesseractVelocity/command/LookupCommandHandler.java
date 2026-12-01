@@ -72,9 +72,9 @@ public final class LookupCommandHandler {
             return;
         }
 
-        Ban activeBan = adminService.getActiveBan(info.getUuid(), info.getLastIp(), null);
-        boolean isMuted = adminService.isMuted(info.getUuid());
-        Sanctions sanctions = adminService.countTotalSanctions(info.getUuid());
+        Ban activeBan = adminService.getActiveBan(info.getPlayerId(), info.getLastIp(), null);
+        boolean isMuted = adminService.isMuted(info.getPlayerId());
+        Sanctions sanctions = adminService.countTotalSanctions(info.getPlayerId());
 
         Component banText;
         if (activeBan == null) {
