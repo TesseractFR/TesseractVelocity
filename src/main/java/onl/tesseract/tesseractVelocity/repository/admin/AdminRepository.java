@@ -27,35 +27,45 @@ public final class AdminRepository {
     public AdminRepository() {
     }
 
+    /**
+     * Mute actif sur ce serveur (ou global) visant le joueur <b>ou</b> son IP.
+     * Si un seul des deux critères est fourni, seul celui-ci est utilisé.
+     */
     public Mute getActiveMute(PlayerId playerId, String ip, String server) {
+        String target = targetClause(playerId, ip, "uuid", "muteIp");
+        if (target == null) return null;
         return Hibernate.inTransaction(session -> {
-            Query<MuteEntity> query;
-            if (playerId != null) {
-                query = session.createQuery(
-                        "FROM MuteEntity WHERE uuid = :uuid AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
-                        MuteEntity.class
-                );
-                query.setParameter("uuid", playerId.toString());
-                query.setParameter("server", server != null ? server : GLOBAL_SERVER);
-            } else if (ip != null) {
-                query = session.createQuery(
-                        "FROM MuteEntity WHERE muteIp = :ip AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
-                        MuteEntity.class
-                );
-                query.setParameter("ip", ip);
-                query.setParameter("server", server != null ? server : GLOBAL_SERVER);
-            } else {
-                return null;
-            }
+            Query<MuteEntity> query = session.createQuery(
+                    "FROM MuteEntity WHERE " + target + " AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
+                    MuteEntity.class
+            );
+            bindTarget(query, playerId, ip);
+            query.setParameter("server", server != null ? server : GLOBAL_SERVER);
 
             for (MuteEntity entity : query.getResultList()) {
                 Mute model = entity.toModel();
                 if (model != null && model.isActive()) {
-                    return entity.toModel();
+                    return model;
                 }
             }
             return null;
         });
+    }
+
+    /**
+     * Condition HQL sur la cible : joueur, IP, ou joueur OU IP si les deux sont fournis.
+     * Renvoie {@code null} si aucun critère n'est fourni.
+     */
+    private static String targetClause(PlayerId playerId, String ip, String uuidField, String ipField) {
+        if (playerId != null && ip != null) return "(" + uuidField + " = :uuid OR " + ipField + " = :ip)";
+        if (playerId != null) return uuidField + " = :uuid";
+        if (ip != null) return ipField + " = :ip";
+        return null;
+    }
+
+    private static void bindTarget(Query<?> query, PlayerId playerId, String ip) {
+        if (playerId != null) query.setParameter("uuid", playerId.toString());
+        if (ip != null) query.setParameter("ip", ip);
     }
 
     public boolean updateMute(Mute mute) {
@@ -191,31 +201,25 @@ public final class AdminRepository {
         });
     }
 
+    /**
+     * Ban actif sur ce serveur (ou global) visant le joueur <b>ou</b> son IP.
+     * Si un seul des deux critères est fourni, seul celui-ci est utilisé.
+     */
     public Ban getActiveBan(PlayerId playerId, String ip, String server) {
+        String target = targetClause(playerId, ip, "uuid", "ip");
+        if (target == null) return null;
         return Hibernate.inTransaction(session -> {
-            Query<BanEntity> query;
-            if (playerId != null) {
-                query = session.createQuery(
-                        "FROM BanEntity WHERE uuid = :uuid AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
-                        BanEntity.class
-                );
-                query.setParameter("uuid", playerId.toString());
-                query.setParameter("server", server);
-            } else if (ip != null) {
-                query = session.createQuery(
-                        "FROM BanEntity WHERE ip = :ip AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
-                        BanEntity.class
-                );
-                query.setParameter("ip", ip);
-                query.setParameter("server", server);
-            } else {
-                return null;
-            }
+            Query<BanEntity> query = session.createQuery(
+                    "FROM BanEntity WHERE " + target + " AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
+                    BanEntity.class
+            );
+            bindTarget(query, playerId, ip);
+            query.setParameter("server", server);
 
             for (BanEntity entity : query.getResultList()) {
                 Ban model = entity.toModel();
                 if (model != null && model.isActive()) {
-                    return entity.toModel();
+                    return model;
                 }
             }
             return null;
