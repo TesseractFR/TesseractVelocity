@@ -8,12 +8,12 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 
-import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 
 public final class StaffChatManager {
-    private static final Set<PlayerId> enabledChats = new HashSet<>();
-    private static final Set<PlayerId> enabledGlobalChats = new HashSet<>();
+    private static final Set<PlayerId> enabledChats = ConcurrentHashMap.newKeySet();
+    private static final Set<PlayerId> enabledGlobalChats = ConcurrentHashMap.newKeySet();
 
     private static final Component PREFIX = Component.text("[", NamedTextColor.GOLD)
             .decorate(TextDecoration.BOLD)
@@ -26,13 +26,11 @@ public final class StaffChatManager {
 
     public static boolean toggleStaffChat(Player player) {
         PlayerId id = PlayerId.of(player.getUniqueId());
-        if (enabledChats.contains(id)) {
-            enabledChats.remove(id);
+        if (enabledChats.remove(id)) {
             return false;
-        } else {
-            enabledChats.add(id);
-            return true;
         }
+        enabledChats.add(id);
+        return true;
     }
 
     public static boolean isChatToggled(Player player) {
@@ -41,13 +39,11 @@ public final class StaffChatManager {
 
     public static boolean toggleGlobalStaffChat(Player player) {
         PlayerId id = PlayerId.of(player.getUniqueId());
-        if (enabledGlobalChats.contains(id)) {
-            enabledGlobalChats.remove(id);
+        if (enabledGlobalChats.remove(id)) {
             return false;
-        } else {
-            enabledGlobalChats.add(id);
-            return true;
         }
+        enabledGlobalChats.add(id);
+        return true;
     }
 
     public static boolean isGlobalChatToggled(Player player) {
