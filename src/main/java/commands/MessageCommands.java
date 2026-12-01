@@ -17,7 +17,9 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import onl.tesseract.tesseractVelocity.domain.admin.Mute;
 import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
+import onl.tesseract.tesseractVelocity.service.admin.AdminService;
 import onl.tesseract.tesseractVelocity.utils.StringUtil;
 
 import java.util.Map;
@@ -26,11 +28,24 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class MessageCommands {
     private final ProxyServer proxy;
+    private final AdminService adminService;
 
     private final Map<PlayerId, PlayerId> replyMap = new ConcurrentHashMap<>();
 
-    public MessageCommands(ProxyServer proxy) {
+    public MessageCommands(ProxyServer proxy, AdminService adminService) {
         this.proxy = proxy;
+        this.adminService = adminService;
+    }
+
+    /**
+     * Un joueur mute (sur n'importe quel serveur) ne peut pas envoyer de message privé.
+     */
+    private boolean denyIfMuted(Player sender) {
+        if (sender.hasPermission("tesseract.admin.mute.bypass")) return false;
+        Mute mute = adminService.getActiveMuteOnAnyServer(sender);
+        if (mute == null) return false;
+        sender.sendMessage(Component.text("§cVous êtes mute. Raison: " + (mute.getMuteReason() != null ? mute.getMuteReason() : "-")));
+        return true;
     }
 
     public void registerAll() {
@@ -51,6 +66,7 @@ public final class MessageCommands {
                         .then(RequiredArgumentBuilder.<CommandSource, String>argument("message", StringArgumentType.greedyString()).executes(ctx -> {
                             CommandSource src = ctx.getSource();
                             if (!(src instanceof Player sender)) return Command.SINGLE_SUCCESS;
+                            if (denyIfMuted(sender)) return Command.SINGLE_SUCCESS;
                             String targetName = ctx.getArgument("player", String.class);
                             String message = ctx.getArgument("message", String.class);
                             Player target = proxy.getPlayer(targetName).orElse(null);
@@ -69,6 +85,7 @@ public final class MessageCommands {
                 .then(RequiredArgumentBuilder.<CommandSource, String>argument("message", StringArgumentType.greedyString()).executes(ctx -> {
                     CommandSource src = ctx.getSource();
                     if (!(src instanceof Player sender)) return Command.SINGLE_SUCCESS;
+                    if (denyIfMuted(sender)) return Command.SINGLE_SUCCESS;
                     PlayerId last = replyMap.get(PlayerId.of(sender.getUniqueId()));
                     if (last == null) {
                         sender.sendMessage(Component.text("Aucun destinataire récent.", NamedTextColor.RED));
