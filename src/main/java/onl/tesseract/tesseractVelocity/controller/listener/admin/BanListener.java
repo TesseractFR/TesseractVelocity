@@ -34,9 +34,15 @@ public final class BanListener {
         System.out.println(">>> LoginEvent capté pour " + event.getPlayer().getUsername());
         Player player = event.getPlayer();
         Ban ban = adminService.getActiveBan(player, event.getOriginalServer().getServerInfo().getName());
-        if (ban != null) {
-            // kick si ban est encore actif (par sécurité au changement de serveur)
+        if (ban == null) return;
+
+        // Ban global, ou première connexion sans serveur de repli : on déconnecte du proxy.
+        if (ban.getServer() == null || player.getCurrentServer().isEmpty()) {
             player.disconnect(buildBanMessage(ban));
+            return;
         }
+        // Ban local : on refuse seulement ce serveur, le joueur reste où il est.
+        event.setResult(ServerPreConnectEvent.ServerResult.denied());
+        player.sendMessage(buildBanMessage(ban));
     }
 }
