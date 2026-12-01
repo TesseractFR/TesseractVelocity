@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import onl.tesseract.tesseractVelocity.domain.admin.Ban;
 import onl.tesseract.tesseractVelocity.domain.admin.Mute;
 import onl.tesseract.tesseractVelocity.domain.admin.PlayerInfo;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.service.admin.AdminService;
 import onl.tesseract.tesseractVelocity.service.admin.History;
 import onl.tesseract.tesseractVelocity.utils.IpUtil;
@@ -19,7 +20,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 import static com.mojang.brigadier.arguments.StringArgumentType.word;
 
@@ -172,7 +172,7 @@ public final class ListCommands {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withLocale(Locale.FRANCE);
         for (Ban b : bans) {
             String scope = b.getServer() == null ? "global" : b.getServer();
-            String who = b.getUuid() != null ? b.getUuid().toString() : (b.getIp() != null ? b.getIp() : "?");
+            String who = b.getPlayerId() != null ? b.getPlayerId().toString() : (b.getIp() != null ? b.getIp() : "?");
             String end = b.getEnd() != null ? b.getEnd().toString() : "permanent";
             source.sendMessage(Component.text("§8- §f" + who + " §7| §f" + scope + " §7| §f" + (b.getReason() != null ? b.getReason() : "-") + " §7| fin: §f" + end));
         }
@@ -192,7 +192,7 @@ public final class ListCommands {
         source.sendMessage(Component.text("§7[LIST] §fMutes actifs" + (server != null ? " (serveur: " + server + ")" : " (globaux+locaux)") + " §7— page §f" + safePage + "/" + totalPages));
         for (Mute m : mutes) {
             String scope = m.getMuteServer() != null ? m.getMuteServer() : "global";
-            String who = m.getUuid() != null ? m.getUuid() : (m.getMuteIp() != null ? m.getMuteIp() : "?");
+            String who = m.getPlayerId() != null ? m.getPlayerId().toString() : (m.getMuteIp() != null ? m.getMuteIp() : "?");
             String end = m.getMuteEnd() != null ? m.getMuteEnd().toString() : "permanent";
             source.sendMessage(Component.text("§8- §f" + who + " §7| §f" + scope + " §7| §f" + (m.getMuteReason() != null ? m.getMuteReason() : "-") + " §7| fin: §f" + end));
         }
@@ -206,10 +206,10 @@ public final class ListCommands {
     }
 
     private void handleHistory(CommandSource source, String input, int page) {
-        UUID uuid;
+        PlayerId playerId;
         String ip;
         if (IpUtil.isValidIPv4(input)) {
-            uuid = null;
+            playerId = null;
             ip = input;
         } else {
             PlayerInfo info = adminService.getPlayerInfo(input);
@@ -217,10 +217,10 @@ public final class ListCommands {
                 source.sendMessage(Component.text("§cCible inconnue. Utilisez un pseudo connu (vu en base) ou une IP valide."));
                 return;
             }
-            uuid = info.getUuid();
+            playerId = info.getPlayerId();
             ip = null;
         }
-        History history = adminService.getHistory(uuid, ip);
+        History history = adminService.getHistory(playerId, ip);
         List<Ban> bansAll = history.bans();
         List<Mute> mutesAll = history.mutes();
         if (bansAll.isEmpty() && mutesAll.isEmpty()) {

@@ -6,13 +6,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import onl.tesseract.tesseractVelocity.domain.admin.PlayerInfo;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
 import java.util.Objects;
 
-import static onl.tesseract.tesseractVelocity.utils.UUIDUtil.fromStringOrFix;
-import static onl.tesseract.tesseractVelocity.utils.UUIDUtil.uuidToString;
 
 @Entity
 @Table(name = "t_admin_players")
@@ -47,11 +46,11 @@ public final class PlayerEntity {
     }
 
     public PlayerInfo toModel() {
-        return new PlayerInfo(fromStringOrFix(uuid), batPlayer, lastip, firstlogin, lastlogin);
+        return new PlayerInfo(PlayerId.parse(uuid), batPlayer, lastip, firstlogin, lastlogin);
     }
 
     public static PlayerEntity fromModel(PlayerInfo info) {
-        return new PlayerEntity(info.getName(), uuidToString(info.getUuid()), info.getLastIp(), info.getFirstJoin(),
+        return new PlayerEntity(info.getName(), info.getPlayerId().compact(), info.getLastIp(), info.getFirstJoin(),
                 info.getLastSeen());
     }
 

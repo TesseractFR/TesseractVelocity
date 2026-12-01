@@ -17,17 +17,17 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.utils.StringUtil;
 
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class MessageCommands {
     private final ProxyServer proxy;
 
-    private final Map<UUID, UUID> replyMap = new ConcurrentHashMap<>();
+    private final Map<PlayerId, PlayerId> replyMap = new ConcurrentHashMap<>();
 
     public MessageCommands(ProxyServer proxy) {
         this.proxy = proxy;
@@ -69,12 +69,12 @@ public final class MessageCommands {
                 .then(RequiredArgumentBuilder.<CommandSource, String>argument("message", StringArgumentType.greedyString()).executes(ctx -> {
                     CommandSource src = ctx.getSource();
                     if (!(src instanceof Player sender)) return Command.SINGLE_SUCCESS;
-                    UUID last = replyMap.get(sender.getUniqueId());
+                    PlayerId last = replyMap.get(PlayerId.of(sender.getUniqueId()));
                     if (last == null) {
                         sender.sendMessage(Component.text("Aucun destinataire récent.", NamedTextColor.RED));
                         return Command.SINGLE_SUCCESS;
                     }
-                    Player target = proxy.getPlayer(last).orElse(null);
+                    Player target = proxy.getPlayer(last.value()).orElse(null);
                     if (target == null || !target.isActive()) {
                         sender.sendMessage(Component.text("Le joueur n'est plus connecté.", NamedTextColor.RED));
                         return Command.SINGLE_SUCCESS;
@@ -87,8 +87,8 @@ public final class MessageCommands {
 
     private void sendPrivateMessage(Player sender, Player receiver, String message) {
         // update reply map both ways
-        replyMap.put(sender.getUniqueId(), receiver.getUniqueId());
-        replyMap.put(receiver.getUniqueId(), sender.getUniqueId());
+        replyMap.put(PlayerId.of(sender.getUniqueId()), PlayerId.of(receiver.getUniqueId()));
+        replyMap.put(PlayerId.of(receiver.getUniqueId()), PlayerId.of(sender.getUniqueId()));
 
         TextComponent toText = Component.text()
                 .append(Component.text("Envoyé à ", NamedTextColor.GOLD))

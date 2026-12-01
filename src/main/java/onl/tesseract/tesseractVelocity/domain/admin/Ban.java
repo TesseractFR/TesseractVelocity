@@ -1,12 +1,13 @@
 package onl.tesseract.tesseractVelocity.domain.admin;
 
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
+
 import java.time.Instant;
 import java.util.Objects;
-import java.util.UUID;
 
 public final class Ban {
     private Integer id;
-    private UUID uuid;
+    private PlayerId playerId;
     private String ip;
     private String staff;
     private String reason;
@@ -21,10 +22,10 @@ public final class Ban {
     public Ban() {
     }
 
-    public Ban(Integer id, UUID uuid, String ip, String staff, String reason, String server, Instant begin,
+    public Ban(Integer id, PlayerId playerId, String ip, String staff, String reason, String server, Instant begin,
                Instant end, Boolean state, Instant unbandate, String unbanstaff, String unbanreason) {
         this.id = id;
-        this.uuid = uuid;
+        this.playerId = playerId;
         this.ip = ip;
         this.staff = staff;
         this.reason = reason;
@@ -44,8 +45,8 @@ public final class Ban {
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
-    public UUID getUuid() { return uuid; }
-    public void setUuid(UUID uuid) { this.uuid = uuid; }
+    public PlayerId getPlayerId() { return playerId; }
+    public void setPlayerId(PlayerId playerId) { this.playerId = playerId; }
     public String getIp() { return ip; }
     public void setIp(String ip) { this.ip = ip; }
     public String getStaff() { return staff; }
@@ -71,7 +72,7 @@ public final class Ban {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Ban other)) return false;
-        return Objects.equals(id, other.id) && Objects.equals(uuid, other.uuid) && Objects.equals(ip, other.ip)
+        return Objects.equals(id, other.id) && Objects.equals(playerId, other.playerId) && Objects.equals(ip, other.ip)
                 && Objects.equals(staff, other.staff) && Objects.equals(reason, other.reason)
                 && Objects.equals(server, other.server) && Objects.equals(begin, other.begin)
                 && Objects.equals(end, other.end) && Objects.equals(state, other.state)
@@ -81,12 +82,12 @@ public final class Ban {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, uuid, ip, staff, reason, server, begin, end, state, unbandate, unbanstaff, unbanreason);
+        return Objects.hash(id, playerId, ip, staff, reason, server, begin, end, state, unbandate, unbanstaff, unbanreason);
     }
 
     @Override
     public String toString() {
-        return "Ban(id=" + id + ", uuid=" + uuid + ", ip=" + ip + ", staff=" + staff + ", reason=" + reason
+        return "Ban(id=" + id + ", playerId=" + playerId + ", ip=" + ip + ", staff=" + staff + ", reason=" + reason
                 + ", server=" + server + ", begin=" + begin + ", end=" + end + ", state=" + state
                 + ", unbandate=" + unbandate + ", unbanstaff=" + unbanstaff + ", unbanreason=" + unbanreason + ")";
     }

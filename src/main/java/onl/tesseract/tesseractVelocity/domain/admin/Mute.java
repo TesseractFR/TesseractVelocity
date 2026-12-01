@@ -1,11 +1,13 @@
 package onl.tesseract.tesseractVelocity.domain.admin;
 
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
+
 import java.time.Instant;
 import java.util.Objects;
 
 public final class Mute {
     private Integer id;
-    private String uuid;
+    private PlayerId playerId;
     private String muteIp;
     private String muteStaff;
     private String muteReason;
@@ -20,11 +22,11 @@ public final class Mute {
     public Mute() {
     }
 
-    public Mute(Integer id, String uuid, String muteIp, String muteStaff, String muteReason, String muteServer,
+    public Mute(Integer id, PlayerId playerId, String muteIp, String muteStaff, String muteReason, String muteServer,
                 Instant muteBegin, Instant muteEnd, Boolean muteState, Instant muteUnmutedate,
                 String muteUnmutestaff, String muteUnmutereason) {
         this.id = id;
-        this.uuid = uuid;
+        this.playerId = playerId;
         this.muteIp = muteIp;
         this.muteStaff = muteStaff;
         this.muteReason = muteReason;
@@ -44,8 +46,8 @@ public final class Mute {
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
-    public String getUuid() { return uuid; }
-    public void setUuid(String uuid) { this.uuid = uuid; }
+    public PlayerId getPlayerId() { return playerId; }
+    public void setPlayerId(PlayerId playerId) { this.playerId = playerId; }
     public String getMuteIp() { return muteIp; }
     public void setMuteIp(String muteIp) { this.muteIp = muteIp; }
     public String getMuteStaff() { return muteStaff; }
@@ -71,7 +73,7 @@ public final class Mute {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Mute other)) return false;
-        return Objects.equals(id, other.id) && Objects.equals(uuid, other.uuid)
+        return Objects.equals(id, other.id) && Objects.equals(playerId, other.playerId)
                 && Objects.equals(muteIp, other.muteIp) && Objects.equals(muteStaff, other.muteStaff)
                 && Objects.equals(muteReason, other.muteReason) && Objects.equals(muteServer, other.muteServer)
                 && Objects.equals(muteBegin, other.muteBegin) && Objects.equals(muteEnd, other.muteEnd)
@@ -83,13 +85,13 @@ public final class Mute {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, uuid, muteIp, muteStaff, muteReason, muteServer, muteBegin, muteEnd, muteState,
+        return Objects.hash(id, playerId, muteIp, muteStaff, muteReason, muteServer, muteBegin, muteEnd, muteState,
                 muteUnmutedate, muteUnmutestaff, muteUnmutereason);
     }
 
     @Override
     public String toString() {
-        return "Mute(id=" + id + ", uuid=" + uuid + ", muteIp=" + muteIp + ", muteStaff=" + muteStaff
+        return "Mute(id=" + id + ", playerId=" + playerId + ", muteIp=" + muteIp + ", muteStaff=" + muteStaff
                 + ", muteReason=" + muteReason + ", muteServer=" + muteServer + ", muteBegin=" + muteBegin
                 + ", muteEnd=" + muteEnd + ", muteState=" + muteState + ", muteUnmutedate=" + muteUnmutedate
                 + ", muteUnmutestaff=" + muteUnmutestaff + ", muteUnmutereason=" + muteUnmutereason + ")";

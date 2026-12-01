@@ -13,13 +13,13 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import onl.tesseract.tesseractVelocity.domain.admin.BanTarget;
 import onl.tesseract.tesseractVelocity.domain.admin.PlayerInfo;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.service.admin.AdminService;
 import onl.tesseract.tesseractVelocity.utils.IpUtil;
 import onl.tesseract.tesseractVelocity.utils.StringUtil;
 import onl.tesseract.tesseractVelocity.utils.TimeParser;
 
 import java.time.Duration;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
@@ -226,12 +226,12 @@ public final class MuteCommands {
     private BanTarget resolveTarget(String input) {
         if (IpUtil.isValidIPv4(input)) return new BanTarget.Ip(input);
         Player online = proxy.getPlayer(input).orElse(null);
-        UUID player;
+        PlayerId player;
         if (online != null) {
-            player = online.getUniqueId();
+            player = PlayerId.of(online.getUniqueId());
         } else {
             PlayerInfo info = adminService.getPlayerInfo(input);
-            player = info != null ? info.getUuid() : null;
+            player = info != null ? info.getPlayerId() : null;
         }
         return player != null ? new BanTarget.Player(player) : null;
     }

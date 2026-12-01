@@ -12,6 +12,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import onl.tesseract.tesseractVelocity.domain.admin.BanTarget;
+import onl.tesseract.tesseractVelocity.domain.player.PlayerId;
 import onl.tesseract.tesseractVelocity.service.admin.AdminService;
 import onl.tesseract.tesseractVelocity.utils.IpUtil;
 import onl.tesseract.tesseractVelocity.utils.StringUtil;
@@ -100,7 +101,7 @@ public final class KickCommands {
         // If IPv4, target IP; else try online player by name
         if (IpUtil.isValidIPv4(input)) return new BanTarget.Ip(input);
         Player player = proxy.getPlayer(input).orElse(null);
-        return player != null ? new BanTarget.Player(player.getUniqueId()) : null;
+        return player != null ? new BanTarget.Player(PlayerId.of(player.getUniqueId())) : null;
     }
 
     private CompletableFuture<Suggestions> playerSuggestions(

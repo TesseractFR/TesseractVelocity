@@ -57,7 +57,7 @@ public final class AltsCommands {
         }
         List<PlayerInfo> players = adminService.getPlayersByIp(ip);
         List<PlayerInfo> alts = players.stream()
-                .filter(it -> !Objects.equals(it.getUuid(), info.getUuid()))
+                .filter(it -> !Objects.equals(it.getPlayerId(), info.getPlayerId()))
                 .collect(Collectors.toList());
         if (alts.isEmpty()) {
             source.sendMessage(Component.text("§7[ALTS] §fAucun autre compte connu sur l'IP §b" + ip + "§f."));
