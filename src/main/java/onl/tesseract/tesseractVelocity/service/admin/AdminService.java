@@ -59,12 +59,20 @@ public final class AdminService {
     }
 
     public Mute getActiveMute(PlayerId playerId, String ip, String server) {
-        String key = playerId != null ? playerId.toString() : Objects.requireNonNull(ip);
+        String key = muteCacheKey(playerId, ip, server);
         CachedMute cachedMute = cachedMutes.get(key);
         if (cachedMute != null && cachedMute.isValid()) return cachedMute.mute();
         Mute mute = adminRepository.getActiveMute(playerId, ip, server);
         cachedMutes.put(key, new CachedMute(Instant.now().plusSeconds(60 * 60), mute));
         return mute;
+    }
+
+    /**
+     * Clé du cache des mutes : le résultat dépend du joueur, de son IP et du serveur.
+     */
+    private static String muteCacheKey(PlayerId playerId, String ip, String server) {
+        if (playerId == null) Objects.requireNonNull(ip);
+        return playerId + "|" + ip + "|" + server;
     }
 
     public Ban getActiveBan(Player player, String server) {
@@ -233,6 +241,7 @@ public final class AdminService {
         activeMute.setMuteUnmutestaff(orConsole(staff));
         activeMute.setMuteUnmutedate(Instant.now());
         boolean ok = adminRepository.updateMute(activeMute);
+        cachedMutes.clear();
         if (ok) {
             String scope = server == null ? "global" : "serveur " + server;
             String who = who(playerId, ip);
