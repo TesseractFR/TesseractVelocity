@@ -35,7 +35,7 @@ public final class AdminRepository {
                         "FROM MuteEntity WHERE uuid = :uuid AND (muteServer = :server OR muteServer = '" + GLOBAL_SERVER + "') AND muteState = true",
                         MuteEntity.class
                 );
-                query.setParameter("uuid", playerId.compact());
+                query.setParameter("uuid", playerId.toString());
                 query.setParameter("server", server != null ? server : GLOBAL_SERVER);
             } else if (ip != null) {
                 query = session.createQuery(
@@ -126,7 +126,7 @@ public final class AdminRepository {
             Hibernate.inTransactionVoid(session -> {
                 KickEntity entity = new KickEntity(
                         null,
-                        playerId.compact(),
+                        playerId.toString(),
                         staff,
                         reason,
                         server,
@@ -149,7 +149,7 @@ public final class AdminRepository {
                         "FROM BanEntity WHERE uuid = :uuid",
                         BanEntity.class
                 );
-                query.setParameter("uuid", playerId.compact());
+                query.setParameter("uuid", playerId.toString());
             } else if (ip != null) {
                 query = session.createQuery(
                         "FROM BanEntity WHERE ip = :ip",
@@ -174,7 +174,7 @@ public final class AdminRepository {
                         "FROM MuteEntity WHERE uuid = :uuid",
                         MuteEntity.class
                 );
-                query.setParameter("uuid", playerId.compact());
+                query.setParameter("uuid", playerId.toString());
             } else if (ip != null) {
                 query = session.createQuery(
                         "FROM MuteEntity WHERE muteIp = :ip",
@@ -199,7 +199,7 @@ public final class AdminRepository {
                         "FROM BanEntity WHERE uuid = :uuid AND (server = :server OR server = '" + GLOBAL_SERVER + "') AND state = true",
                         BanEntity.class
                 );
-                query.setParameter("uuid", playerId.compact());
+                query.setParameter("uuid", playerId.toString());
                 query.setParameter("server", server);
             } else if (ip != null) {
                 query = session.createQuery(
@@ -271,7 +271,7 @@ public final class AdminRepository {
         return Hibernate.inTransaction(session -> session.createQuery(
                 "FROM MuteEntity WHERE uuid = :uuid AND muteState = true",
                 MuteEntity.class
-        ).setParameter("uuid", playerId.compact()).uniqueResult() != null);
+        ).setParameter("uuid", playerId.toString()).uniqueResult() != null);
     }
 
     public Sanctions countTotalSanctions(PlayerId playerId) {
@@ -279,17 +279,17 @@ public final class AdminRepository {
             Long bans = session.createQuery(
                     "SELECT COUNT(*) FROM BanEntity WHERE uuid = :uuid",
                     long.class
-            ).setParameter("uuid", playerId.compact()).uniqueResult();
+            ).setParameter("uuid", playerId.toString()).uniqueResult();
 
             Long mutes = session.createQuery(
                     "SELECT COUNT(*) FROM MuteEntity WHERE uuid = :uuid",
                     long.class
-            ).setParameter("uuid", playerId.compact()).uniqueResult();
+            ).setParameter("uuid", playerId.toString()).uniqueResult();
 
             Long kicks = session.createQuery(
                     "SELECT COUNT(*) FROM KickEntity WHERE uuid = :uuid",
                     long.class
-            ).setParameter("uuid", playerId.compact()).uniqueResult();
+            ).setParameter("uuid", playerId.toString()).uniqueResult();
 
             return new Sanctions(toInt(bans), toInt(mutes), toInt(kicks));
         });
@@ -336,7 +336,7 @@ public final class AdminRepository {
     }
 
     public PlayerEntity findPlayerById(PlayerId playerId) {
-        return Hibernate.inTransaction(session -> session.find(PlayerEntity.class, playerId.compact()));
+        return Hibernate.inTransaction(session -> session.find(PlayerEntity.class, playerId.toString()));
     }
 
     public List<PlayerInfo> getAllPlayers() {

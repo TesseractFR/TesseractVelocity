@@ -99,7 +99,6 @@ public final class MuteEntity {
     public static MuteEntity fromModel(Mute mute) {
         return new MuteEntity(
                 mute.getId(),
-                // Format historique des mutes : UUID avec tirets.
                 mute.getPlayerId() != null ? mute.getPlayerId().toString() : null,
                 mute.getMuteIp(),
                 mute.getMuteStaff(),

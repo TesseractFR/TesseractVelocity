@@ -8,8 +8,8 @@ import java.util.UUID;
 /**
  * Identifiant d'un joueur (UUID Minecraft).
  * <p>
- * Toutes les couches manipulent ce value object plutôt qu'un {@link UUID} ou une {@link String} brute,
- * pour que la conversion vers le format stocké en base soit faite à un seul endroit.
+ * Toutes les couches manipulent ce value object plutôt qu'un {@link UUID} ou une {@link String} brute.
+ * En base, il est toujours stocké au format standard avec tirets ({@link #toString()}).
  */
 public record PlayerId(UUID value) {
 
@@ -22,7 +22,7 @@ public record PlayerId(UUID value) {
     }
 
     /**
-     * Lit un identifiant au format avec ou sans tirets.
+     * Lit un identifiant au format avec ou sans tirets (anciennes données comprises).
      *
      * @throws IllegalArgumentException si la chaîne n'est pas un UUID valide
      */
@@ -31,14 +31,7 @@ public record PlayerId(UUID value) {
     }
 
     /**
-     * Format sans tirets (32 caractères), utilisé par les tables d'administration.
-     */
-    public String compact() {
-        return UUIDUtil.uuidToString(value);
-    }
-
-    /**
-     * Format standard avec tirets (36 caractères).
+     * Format standard avec tirets (36 caractères), qui est aussi le format stocké en base.
      */
     @Override
     public String toString() {

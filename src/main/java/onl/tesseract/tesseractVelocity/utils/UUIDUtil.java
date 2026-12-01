@@ -21,8 +21,4 @@ public final class UUIDUtil {
             }
         }
     }
-
-    public static String uuidToString(UUID uuid) {
-        return uuid.toString().replace("-", "");
-    }
 }
