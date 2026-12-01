@@ -141,7 +141,7 @@ public final class MuteCommands {
             String timeStr = ctx.getArgument("time", String.class);
             duration = TimeParser.parse(timeStr);
             if (duration == null) {
-                source.sendMessage(Component.text("§cFormat de durée invalide. Ex: 30d, 10min, 1h"));
+                source.sendMessage(Component.text("§cFormat de durée invalide. Ex: 30d, 10m, 1h, 2mo"));
                 return 0;
             }
         }

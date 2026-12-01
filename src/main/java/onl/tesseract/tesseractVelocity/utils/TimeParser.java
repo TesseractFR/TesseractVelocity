@@ -26,9 +26,9 @@ public final class TimeParser {
 
         return switch (unit.toLowerCase(Locale.ROOT)) {
             case "d" -> Duration.ofDays(number);
-            case "m" -> Duration.ofDays(30 * number);
+            case "mo" -> Duration.ofDays(30 * number);
             case "h" -> Duration.ofHours(number);
-            case "min" -> Duration.ofMinutes(number);
+            case "m", "min" -> Duration.ofMinutes(number);
             case "s" -> Duration.ofSeconds(number);
             default -> null;
         };
