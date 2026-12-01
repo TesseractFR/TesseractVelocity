@@ -259,8 +259,7 @@ public final class AdminRepository {
                     "FROM PlayerEntity WHERE batPlayer = :name",
                     PlayerEntity.class
             ).setParameter("name", name).uniqueResult();
-            // Comportement identique à la version Kotlin : NullPointerException si aucun joueur ne correspond.
-            return entity.toModel();
+            return entity != null ? entity.toModel() : null;
         });
     }
 
