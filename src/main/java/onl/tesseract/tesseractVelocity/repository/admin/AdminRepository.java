@@ -53,6 +53,29 @@ public final class AdminRepository {
     }
 
     /**
+     * Premier mute actif visant le joueur ou son IP, quel que soit le serveur (local ou global).
+     */
+    public Mute getActiveMuteOnAnyServer(PlayerId playerId, String ip) {
+        String target = targetClause(playerId, ip, "uuid", "muteIp");
+        if (target == null) return null;
+        return Hibernate.inTransaction(session -> {
+            Query<MuteEntity> query = session.createQuery(
+                    "FROM MuteEntity WHERE " + target + " AND muteState = true",
+                    MuteEntity.class
+            );
+            bindTarget(query, playerId, ip);
+
+            for (MuteEntity entity : query.getResultList()) {
+                Mute model = entity.toModel();
+                if (model != null && model.isActive()) {
+                    return model;
+                }
+            }
+            return null;
+        });
+    }
+
+    /**
      * Condition HQL sur la cible : joueur, IP, ou joueur OU IP si les deux sont fournis.
      * Renvoie {@code null} si aucun critère n'est fourni.
      */

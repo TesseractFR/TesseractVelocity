@@ -75,6 +75,15 @@ public final class AdminService {
         return playerId + "|" + ip + "|" + server;
     }
 
+    /**
+     * Mute actif du joueur (par UUID ou par IP) sur n'importe quel serveur.
+     * Sert aux messages privés, qui traversent tous les serveurs.
+     */
+    public Mute getActiveMuteOnAnyServer(Player player) {
+        String ip = ((InetSocketAddress) player.getRemoteAddress()).getAddress().getHostAddress();
+        return adminRepository.getActiveMuteOnAnyServer(PlayerId.of(player.getUniqueId()), ip);
+    }
+
     public Ban getActiveBan(Player player, String server) {
         String ip = ((InetSocketAddress) player.getRemoteAddress()).getAddress().getHostAddress();
         return getActiveBan(PlayerId.of(player.getUniqueId()), ip, server);

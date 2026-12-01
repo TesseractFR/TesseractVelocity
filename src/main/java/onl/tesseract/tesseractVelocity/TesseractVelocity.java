@@ -82,7 +82,7 @@ public final class TesseractVelocity {
         new ReloadCommands(server).registerAll();
         new StaffChatCommands(server).registerAll();
         new GlobalChatCommands(server).registerAll();
-        new MessageCommands(server).registerAll();
+        new MessageCommands(server, adminService).registerAll();
         new ServerCommands(server, this).registerAll();
         server.getEventManager().register(this, new BanListener(adminService));
         server.getEventManager().register(this, new PlayerListener(adminService));
