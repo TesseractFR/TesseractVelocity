@@ -1,4 +1,4 @@
-package commands;
+package onl.tesseract.tesseractVelocity.commands;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
